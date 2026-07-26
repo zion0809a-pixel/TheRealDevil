@@ -105,8 +105,6 @@ local function ensureEggEquipped()
     end
 end
 
-local comboSwitch = KillingTab:AddSwitch("Kill while dead (needs Protein Egg)", function(bool)
-    comboActive = bool
 
     if bool then
         changeSpeedSizeRemote:InvokeServer("changeSize", 0/0)
@@ -198,7 +196,7 @@ end)
 
 
 KillingTab:AddButton("Size nan", function()
-    local args = {"changeSize", 0/0}
+    local args = {"changeSize", 10/10}
     game:GetService("ReplicatedStorage"):WaitForChild("rEvents"):WaitForChild("changeSpeedSizeRemote"):InvokeServer(unpack(args))
 end)
 
