@@ -105,33 +105,13 @@ local function ensureEggEquipped()
     end
 end
 
-local comboSwitch = KillingTab:AddSwitch("Kill while dead (needs Protein Egg)", function(bool)
-    comboActive = bool
+local changeSpeedSizeRemote = game:GetService("ReplicatedStorage")
+    :WaitForChild("rEvents")
+    :WaitForChild("changeSpeedSizeRemote")
 
-    if bool then
-        changeSpeedSizeRemote:InvokeServer("changeSize", 0/0)
-
-        eggLoop = task.spawn(function()
-            while comboActive do
-                ensureEggEquipped()
-                task.wait(0.2)
-            end
-        end)
-
-        characterAddedConn = player.CharacterAdded:Connect(function(newChar)
-            task.wait(0.5)
-            ensureEggEquipped()
-        end)
-
-        ensureEggEquipped()
-
-    else
-        if eggLoop then task.cancel(eggLoop) end
-        if characterAddedConn then characterAddedConn:Disconnect() end
-    end
+KillingTab:AddButton("Set Size to 20", function()
+    changeSpeedSizeRemote:InvokeServer("changeSize", 20)
 end)
-
-    local vu155 = false
 
 local switch = KillingTab:AddSwitch("Safe Spot For Killing", function(p156)
        vu155 = p156
@@ -197,9 +177,12 @@ end
 end)
 
 
-KillingTab:AddButton("Size nan", function()
-    local args = {"changeSize", 0/0}
-    game:GetService("ReplicatedStorage"):WaitForChild("rEvents"):WaitForChild("changeSpeedSizeRemote"):InvokeServer(unpack(args))
+KillingTab:AddButton("Set Size to 2", function()
+    local args = {"changeSize", 2}
+    game:GetService("ReplicatedStorage")
+        :WaitForChild("rEvents")
+        :WaitForChild("changeSpeedSizeRemote")
+        :InvokeServer(unpack(args))
 end)
 
 _G.whitelistedPlayers = _G.whitelistedPlayers or {}
