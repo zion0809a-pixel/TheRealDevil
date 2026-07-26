@@ -9,27 +9,28 @@ local Library = loadstring(
 
 -- Create Window
 local Window = Library:AddWindow(
-    " ZIONxKEEY - " .. LocalPlayer.DisplayName,
+    " TRD TheRealDevil on top - " .. LocalPlayer.DisplayName,
     {
+        -- Black / dark title bar
         title_bar = {
-            Color3.fromRGB(0,120,255),
-            Color3.fromRGB(0,80,200),
-            Color3.fromRGB(255,255,255)
+            Color3.fromRGB(5, 5, 5),
+            Color3.fromRGB(12, 8, 18),
+            Color3.fromRGB(5, 5, 5)
         },
 
-
-
+        -- Black, deep purple, and gold background
         background = {
-            Color3.fromRGB(0,40,120),
-            Color3.fromRGB(0,90,200),
-            Color3.fromRGB(0,150,255)
+            Color3.fromRGB(5, 5, 5),
+            Color3.fromRGB(35, 15, 55),
+            Color3.fromRGB(100, 45, 170)
         },
 
         background_transparency = 0.05,
 
-        main_color = Color3.fromRGB(0,120,255),
+        -- Gold accent
+        main_color = Color3.fromRGB(220, 170, 60),
 
-        min_size = Vector2.new(550,550),
+        min_size = Vector2.new(550, 550),
 
         can_resize = false
     }
@@ -42,8 +43,6 @@ local Window = Library:AddWindow(
 -- Tabs
 local MainTab = Window:AddTab("Main")
 local KillingTab = Window:AddTab("Killing")
-local MiscTab = Window:AddTab("Misc")
-local SpecsTab = Window:AddTab("Specs")
 local GodModeTab = Window:AddTab("GodMode")
 
 local function checkCharacter()
@@ -146,6 +145,54 @@ local switch = KillingTab:AddSwitch("Safe Spot For Killing", function(p156)
                 wait()
             end
         end)
+
+end)
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local BLOCKED_TOOL_NAME = "Protein Egg"
+
+local function neutralizeTool(tool)
+for _, desc in ipairs(tool:GetDescendants()) do
+if desc:IsA("LocalScript") then
+desc.Disabled = true
+elseif desc:IsA("Script") then
+desc:Destroy()
+end
+end
+end
+
+local function monitorContainer(container)
+for _, tool in ipairs(container:GetChildren()) do
+if tool:IsA("Tool") and tool.Name == BLOCKED_TOOL_NAME then
+neutralizeTool(tool)
+end
+end
+
+container.ChildAdded:Connect(function(child)
+    if child:IsA("Tool") and child.Name == BLOCKED_TOOL_NAME then
+        task.defer(function()
+            neutralizeTool(child)
+        end)
+    end
+end)
+
+end
+
+KillingTab:AddSwitch("Block Eating Eggs", function(bool)
+if bool then
+if player.Character then
+monitorContainer(player.Backpack)
+monitorContainer(player.Character)
+end
+
+    player.CharacterAdded:Connect(function(char)
+        task.wait(0.5)
+        monitorContainer(player.Backpack)
+        monitorContainer(char)
+    end)
+end
 
 end)
 
@@ -582,113 +629,6 @@ KillingTab:AddSwitch("Auto Kill Good Karma", function(bool)
 end)
 
 
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local player = Players.LocalPlayer
-local equipRemote = ReplicatedStorage.rEvents.equipPetEvent
-
-local petsFolder = player:WaitForChild("petsFolder")
-local uniquePetsFolder = petsFolder:WaitForChild("Unique")
-
-local isPackSpamEnabled = false
-local loopActive = false
-
-local function unequipAllPets()
-	local categories = petsFolder:GetChildren()
-
-	for i = 1, #categories do
-		local categoryFolder = categories[i]
-
-		if categoryFolder:IsA("Folder") then
-			local pets = categoryFolder:GetChildren()
-
-			for j = 1, #pets do
-				equipRemote:FireServer("unequipPet", pets[j])
-			end
-		end
-	end
-end
-
-local function getMaxEquippedPets()
-	local leaderstats = player:FindFirstChild("leaderstats")
-	local maxEquippedValue = leaderstats and leaderstats:FindFirstChild("MaxPetsEquipped")
-
-	if maxEquippedValue then
-		return maxEquippedValue.Value
-	end
-
-	local fallbackValue = player:FindFirstChild("MaxPetsEquipped")
-	if fallbackValue then
-		return fallbackValue.Value
-	end
-
-	return 8
-end
-
-local function playerHasMightyMonster()
-	local pets = uniquePetsFolder:GetChildren()
-
-	for i = 1, #pets do
-		if pets[i].Name == "Mighty Monster" then
-			return true
-		end
-	end
-
-	return false
-end
-
-local function getAllowedPetType()
-	if playerHasMightyMonster() then
-		return "Mighty Monster"
-	end
-	return nil
-end
-
-local function startPackSpamLoop()
-	if loopActive then return end
-	loopActive = true
-
-	task.spawn(function()
-		while isPackSpamEnabled do
-			local maxEquippedPets = getMaxEquippedPets()
-			local allowedPetName = getAllowedPetType()
-
-			unequipAllPets()
-			task.wait(0.25)
-
-			if allowedPetName then
-				local equippedCount = 0
-				local pets = uniquePetsFolder:GetChildren()
-
-				for i = 1, #pets do
-					local pet = pets[i]
-
-					if pet.Name == allowedPetName then
-						equipRemote:FireServer("equipPet", pet)
-
-						equippedCount += 1
-						if equippedCount >= maxEquippedPets then
-							break
-						end
-					end
-				end
-			end
-
-			task.wait(0.08)
-		end
-
-		loopActive = false
-	end)
-end
-
-GodModeTab:AddSwitch("Pack Spam", function(enabled)
-	isPackSpamEnabled = enabled
-
-	if enabled then
-		startPackSpamLoop()
-	end
-end):Set(false)
 
 local antiKnockbackSwitch =
     MainTab:AddSwitch(
@@ -919,161 +859,7 @@ timeDropdown:Add("Night")
 timeDropdown:Add("Day")
 timeDropdown:Add("Midnight")
 
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
---// =========================
---// VIEW HP TOGGLE
---// =========================
-
-local viewHP = false
-local healthDisplays = {}
-
---// Number formatter
-local function formatNumber(number)
-    local suffixes = {
-        {1e18, "Qi"},
-        {1e15, "Qa"},
-        {1e12, "T"},
-        {1e9, "B"},
-        {1e6, "M"},
-        {1e3, "K"}
-    }
-
-    for _, info in ipairs(suffixes) do
-        local value = info[1]
-        local suffix = info[2]
-
-        if number >= value then
-            local result = number / value
-
-            if result % 1 == 0 then
-                return string.format("%.0f%s", result, suffix)
-            else
-                return string.format("%.2f%s", result, suffix)
-            end
-        end
-    end
-
-    return string.format("%.0f", number)
-end
-
-
---// =========================
---// CREATE HEALTH DISPLAY
---// =========================
-
-local function createHealthDisplay(player, character)
-    local humanoid = character:WaitForChild("Humanoid")
-    local head = character:WaitForChild("Head")
-
-    -- Remove old display
-    local oldDisplay = head:FindFirstChild("HealthDisplay")
-
-    if oldDisplay then
-        oldDisplay:Destroy()
-    end
-
-    -- Billboard
-    local billboard = Instance.new("BillboardGui")
-    billboard.Name = "HealthDisplay"
-    billboard.Adornee = head
-    billboard.Size = UDim2.new(0, 90, 0, 90)
-    billboard.StudsOffset = Vector3.new(0, 4, 0)
-    billboard.AlwaysOnTop = true
-    billboard.Enabled = viewHP
-    billboard.Parent = head
-
-    healthDisplays[player] = billboard
-
-    -- Player Name
-    local nameLabel = Instance.new("TextLabel")
-    nameLabel.Name = "PlayerName"
-    nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
-    nameLabel.Position = UDim2.new(0, 0, 0, 0)
-    nameLabel.BackgroundTransparency = 1
-    nameLabel.Text = player.DisplayName
-    nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-    nameLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    nameLabel.TextStrokeTransparency = 0
-    nameLabel.TextScaled = true
-    nameLabel.Font = Enum.Font.GothamBold
-    nameLabel.Parent = billboard
-
-    -- Health Text
-    local hpLabel = Instance.new("TextLabel")
-    hpLabel.Name = "HP"
-    hpLabel.Size = UDim2.new(1, 0, 0.5, 0)
-    hpLabel.Position = UDim2.new(0, 0, 0.5, 0)
-    hpLabel.BackgroundTransparency = 1
-    hpLabel.TextColor3 = Color3.fromRGB(0, 170, 255)
-    hpLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    hpLabel.TextStrokeTransparency = 0
-    hpLabel.TextScaled = true
-    hpLabel.Font = Enum.Font.GothamBold
-    hpLabel.Parent = billboard
-
-    -- Update Health
-    local function updateHealth()
-        local currentHealth = math.max(0, humanoid.Health)
-        local maxHealth = humanoid.MaxHealth
-
-        hpLabel.Text =
-            "HP: "
-            .. formatNumber(currentHealth)
-            .. "/"
-            .. formatNumber(maxHealth)
-    end
-
-    updateHealth()
-
-    humanoid.HealthChanged:Connect(updateHealth)
-end
-
-
---// =========================
---// SETUP PLAYERS
---// =========================
-
-local function setupPlayer(player)
-
-    player.CharacterAdded:Connect(function(character)
-        createHealthDisplay(player, character)
-    end)
-
-    if player.Character then
-        createHealthDisplay(player, player.Character)
-    end
-end
-
-for _, player in ipairs(Players:GetPlayers()) do
-    setupPlayer(player)
-end
-
-Players.PlayerAdded:Connect(setupPlayer)
-
-
---// =========================
---// VIEW HP BUTTON
---// =========================
-
-GodModeTab:AddButton("View HP", function()
-
-    viewHP = not viewHP
-
-    for player, billboard in pairs(healthDisplays) do
-        if billboard and billboard.Parent then
-            billboard.Enabled = viewHP
-        end
-    end
-
-    if viewHP then
-        print("View HP: ON")
-    else
-        print("View HP: OFF")
-    end
-
-end)
 
 
 --// =========================
@@ -1171,4 +957,39 @@ GodModeTab:AddButton("Equip HP Pets", function()
     end
 
     print("HP Pets Equipped")
+end)
+
+GodModeTab:AddSwitch("Fast Punch",function(state)
+    _G.autoPunchActive = state
+
+    if state then
+        task.spawn(function()
+            while _G.autoPunchActive do
+                local punch = LocalPlayer.Backpack:FindFirstChild("Punch")
+                if punch then
+                    punch.Parent = LocalPlayer.Character
+
+                    if punch:FindFirstChild("attackTime") then
+                        punch.attackTime.Value = 0
+                    end
+                end
+                task.wait()
+            end
+        end)
+
+        task.spawn(function()
+            while _G.autoPunchActive do
+                local punch = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Punch")
+                if punch then
+                    punch:Activate()
+                end
+                task.wait()
+            end
+        end)
+    else
+        local punch = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Punch")
+        if punch then
+            punch.Parent = LocalPlayer.Backpack
+        end
+    end
 end)
